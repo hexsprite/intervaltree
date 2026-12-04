@@ -334,7 +334,9 @@ class Node<T = unknown> {
       // Found the node — remove the specific interval
       const values = this.values
       for (let i = 0; i < values.length; i++) {
-        if (values[i].end === interval.end && values[i].data === interval.data) {
+        const value = values[i]
+        // Chop passes the stored instance, which may carry NaN data.
+        if (value === interval || (value.end === interval.end && value.data === interval.data)) {
           values.splice(i, 1)
           state.found = true
           break

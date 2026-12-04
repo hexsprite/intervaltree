@@ -235,16 +235,21 @@ export class IntervalTree<T = unknown> implements IntervalCollection<T> {
    * before it changes anything, so a thrown error leaves the tree unchanged.
    *
    * @param ranges Array of [start, end] pairs to remove
-   * @throws If any range has `start > end` or a NaN bound.
+   * @throws If any range has `start > end`, a NaN bound, or a nonnumeric bound.
    */
   public chopAll(ranges: Array<[number, number]>): void {
-    for (const [start, end] of ranges)
+    let nonemptyCount = 0
+    for (const [start, end] of ranges) {
+      assert(typeof start === 'number' && typeof end === 'number', 'chopAll bounds must be numbers')
       assertValidRange(start, end)
-    if (ranges.length === 0 || this.core.isEmpty)
+      if (start !== end)
+        nonemptyCount++
+    }
+    if (nonemptyCount === 0 || this.core.isEmpty)
       return
 
-    // For small numbers of ranges, individual chops are fine
-    if (ranges.length <= 3) {
+    // Adding empty ranges must preserve the order of tied fragments.
+    if (nonemptyCount <= 3) {
       for (const [start, end] of ranges) {
         this.chop(start, end)
       }
