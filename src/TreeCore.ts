@@ -404,7 +404,8 @@ class Node<T = unknown> {
     startingAt: number,
     filterFn?: (iv: Interval<T>) => boolean,
   ): Interval<T> | undefined {
-    if (this.maxEnd < startingAt + minLength || this.maxLength < minLength)
+    // Measure remaining length directly. Adding the minimum to startingAt can round up.
+    if (this.maxEnd - startingAt < minLength || this.maxLength < minLength)
       return undefined
 
     let best = this._left?.findOneByLengthStartingAt(minLength, startingAt, filterFn)

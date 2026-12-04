@@ -67,6 +67,6 @@ export class Interval<T = unknown> {
 
   /** Available length from `startingAt` onwards within this interval. */
   availableLength(startingAt: number): number {
-    return this.end - this.start - Math.max(0, startingAt - this.start)
+    return this.end - Math.max(this.start, startingAt)
   }
 }

@@ -21,6 +21,39 @@ npm run model-check  # Property-based model check against the array oracle, ~1-3
 npm run test:all     # npm test, then npm run model-check
 ```
 
+<!-- BEGIN @tanstack/oracles (template 4) -->
+
+## Oracle tests
+
+Oracle files match `src/**/*.oracle.test.ts`. Run `pnpm test:oracles` for the
+baseline and gap check. Read the baseline result and the report even when the
+command exits successfully. Run repository-wide lint after the gap check
+cleans up its temporary files.
+
+Work oracle first. Probe the public API and preserve a runnable witness for
+each finding. Propose laws with their authority and limits for maintainer
+approval. Write a model independent of production, construct a history for
+each required state, and calibrate each law with a wrong answer it must reject.
+
+For a defect, show the oracle fail on unchanged production, then pass after
+the fix. Preserve the approved laws, histories, and comparisons. Use the
+report to add coverage for missed changes and raise decisions about behavior
+the laws leave open. Lint and typecheck the oracle and production changes.
+
+Read the matching installed skill in full before starting each kind of work.
+
+- Explore behavior or propose laws with [oracles-explore](node_modules/@tanstack/oracles/skills/oracles-explore/SKILL.md).
+- Write or edit an oracle or its owned production code with [oracles-design](node_modules/@tanstack/oracles/skills/oracles-design/SKILL.md).
+- Review an oracle with [oracles-review](node_modules/@tanstack/oracles/skills/oracles-review/SKILL.md).
+- Evaluate review findings with [oracles-evaluate-review](node_modules/@tanstack/oracles/skills/oracles-evaluate-review/SKILL.md).
+- Set up or upgrade the integration with [oracles-setup](node_modules/@tanstack/oracles/skills/oracles-setup/SKILL.md).
+
+Use the gap check for oracle runs. Capture a long run in its own temporary log
+and track its process ID. For the first oracle's evidence and remaining gaps,
+see [Length-query oracle](docs/design/length-query-oracle.md).
+
+<!-- END @tanstack/oracles -->
+
 ## Non-Interactive Shell Commands
 
 **ALWAYS use non-interactive flags** with file operations to avoid hanging on confirmation prompts.

@@ -1,4 +1,5 @@
 import antfu from '@antfu/eslint-config'
+import oracles from '@tanstack/eslint-plugin-oracles'
 
 export default antfu({
   typescript: true,
@@ -13,4 +14,4 @@ export default antfu({
   rules: {
     'pnpm/yaml-enforce-settings': ['error', { settings: { allowBuilds: { esbuild: true } } }],
   },
-})
+}, oracles.configs.recommended, oracles.configs.production)

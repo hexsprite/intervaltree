@@ -1,6 +1,11 @@
 allowBuilds:
   esbuild: true
 
+# Release-age exceptions for the exact Oracles setup versions.
+minimumReleaseAgeExclude:
+  - '@tanstack/oracles@0.0.1'
+  - '@tanstack/eslint-plugin-oracles@0.0.1'
+
 # Transitive dev-dep security patches the parents have not picked up yet.
 # Drop an entry once `pnpm audit` is clean without it.
 overrides:
