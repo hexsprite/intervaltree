@@ -22,19 +22,11 @@ function generateRandomIntervals(count: number): Interval[] {
 describe('tree vs array, 10k intervals', () => {
   const allIntervals = generateRandomIntervals(numIntervals)
   const tree = new IntervalTree(allIntervals)
-  const array = new ArrayIntervalCollection(allIntervals)
 
   bench('searchPoint (tree)', () => {
     for (let i = 0; i < numQueries; i++) {
       const point = Math.floor(Math.random() * intervalRangeSize)
       tree.searchPoint(point)
-    }
-  })
-
-  bench('searchPoint (array)', () => {
-    for (let i = 0; i < numQueries; i++) {
-      const point = Math.floor(Math.random() * intervalRangeSize)
-      array.searchPoint(point)
     }
   })
 
@@ -46,6 +38,28 @@ describe('tree vs array, 10k intervals', () => {
     }
   })
 
+  bench('add (tree)', () => {
+    const t = new IntervalTree()
+    for (const interval of allIntervals) t.add(interval)
+  })
+
+  bench('chop (tree)', () => {
+    const t = new IntervalTree(allIntervals)
+    t.chop(400000, 600000)
+  })
+
+  if (process.env.CODSPEED_FULL_COMPARISON !== 'true')
+    return
+
+  const array = new ArrayIntervalCollection(allIntervals)
+
+  bench('searchPoint (array)', () => {
+    for (let i = 0; i < numQueries; i++) {
+      const point = Math.floor(Math.random() * intervalRangeSize)
+      array.searchPoint(point)
+    }
+  })
+
   bench('searchOverlap (array)', () => {
     for (let i = 0; i < numQueries; i++) {
       const start = Math.floor(Math.random() * intervalRangeSize)
@@ -54,19 +68,9 @@ describe('tree vs array, 10k intervals', () => {
     }
   })
 
-  bench('add (tree)', () => {
-    const t = new IntervalTree()
-    for (const interval of allIntervals) t.add(interval)
-  })
-
   bench('add (array)', () => {
     const a = new ArrayIntervalCollection()
     for (const interval of allIntervals) a.add(interval)
-  })
-
-  bench('chop (tree)', () => {
-    const t = new IntervalTree(allIntervals)
-    t.chop(400000, 600000)
   })
 
   bench('chop (array)', () => {
