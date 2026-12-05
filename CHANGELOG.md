@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.0.0](https://github.com/hexsprite/intervaltree/compare/v2.1.0...v3.0.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* findOneByLengthStartingAt now selects by clipped start, then end, matching searchByLengthStartingAt; previously it selected by original start. ArrayIntervalCollection also returns canonical arrays and rejects nonpositive length queries.
+
+### Bug Fixes
+
+* honor clipped length in interval queries ([#15](https://github.com/hexsprite/intervaltree/issues/15)) ([1547781](https://github.com/hexsprite/intervaltree/commit/1547781162c3502dc45927bcf61eee3689c5b97e))
+* preserve interval data and hashes in batch chopping ([#16](https://github.com/hexsprite/intervaltree/issues/16)) ([6b396ed](https://github.com/hexsprite/intervaltree/commit/6b396edacd0987525e9321cdcafc0b1777d2ffa1))
+* resolve pending intervaltree work and guard releases ([#13](https://github.com/hexsprite/intervaltree/issues/13)) ([8caad30](https://github.com/hexsprite/intervaltree/commit/8caad309ed9667dedb6ca50a36db5ef3b646d02c))
+
 ## [2.1.0](https://github.com/hexsprite/intervaltree/compare/v2.0.0...v2.1.0) (2026-10-04)
 
 
