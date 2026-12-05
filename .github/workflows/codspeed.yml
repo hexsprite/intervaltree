@@ -7,6 +7,15 @@ on:
   # `workflow_dispatch` allows CodSpeed to trigger backtest
   # performance analysis in order to generate initial data.
   workflow_dispatch:
+    inputs:
+      full_comparison:
+        description: Include the full 10k tree-vs-array comparison (can take several hours)
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -15,6 +24,7 @@ permissions:
 jobs:
   benchmarks:
     name: Run benchmarks
+    if: ${{ !startsWith(github.head_ref || github.ref_name, 'release-please--') }}
     # CodSpeed v4 simulation supports Ubuntu 24.04.
     runs-on: ubuntu-24.04
     steps:
@@ -36,3 +46,4 @@ jobs:
           run: pnpm vitest bench --run --config vitest.bench.config.ts
         env:
           NODE_ENV: production
+          CODSPEED_FULL_COMPARISON: ${{ inputs.full_comparison && 'true' || 'false' }}
