@@ -495,7 +495,8 @@ class RemoveEnvelopedCommand implements fc.Command<ArrayIntervalCollection, Inte
 
     expect(canon(r.toArray())).toEqual(canon(m.toArray()))
     expect(r.size).toEqual(m.size)
-    // A literal check: an empty or inverted window removes nothing.
+    // An empty or inverted window removes nothing. Comparing with the state
+    // before the call catches a fault that both sides share.
     if (this.start >= this.end)
       expect(canon(r.toArray())).toEqual(before)
   }
