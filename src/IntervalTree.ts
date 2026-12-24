@@ -150,7 +150,8 @@ export class IntervalTree<T = unknown> implements IntervalCollection<T> {
    * objects with the same content, or `null` and absent data, give the same
    * hash but are not equal. Data must serialize to JSON.
    *
-   * Intervals with identical bounds and different `data` hash in insertion order.
+   * Intervals with identical bounds and different `data` have no specified order,
+   * so two trees that hold the same ones can have different hashes.
    */
   public hash(): string {
     return sha256(JSON.stringify(this))

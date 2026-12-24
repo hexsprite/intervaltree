@@ -257,16 +257,18 @@ b.addInterval(0, 10)
 a.equals(b)     // true — same intervals, regardless of insertion order
 a.hash() === b.hash()  // true — same intervals, same hash
 
-// Identical bounds with different data keep their insertion order.
+// Identical bounds with different data have no specified order, so two trees
+// that hold the same intervals can differ here.
 const ab = IntervalTree.fromTuples([[0, 10, 'a'], [0, 10, 'b']])
 const ba = IntervalTree.fromTuples([[0, 10, 'b'], [0, 10, 'a']])
 ab.equals(ba)              // false
 ab.hash() === ba.hash()    // false
 ```
 
-`equals()` compares data with `===`. `hash()` digests the JSON text. Equal
-trees always have the same hash, but trees with the same hash are not always
-equal:
+`equals()` compares data with `===`. `hash()` digests the JSON text, so it
+throws on data that `JSON.stringify` rejects, such as a `BigInt` or a circular
+object. For all other data, equal trees have the same hash, but trees with the
+same hash are not always equal:
 
 ```js
 const x = IntervalTree.fromTuples([[0, 1, { id: 1 }]])
@@ -289,10 +291,14 @@ Restore with `IntervalTree.fromJSON(json)`. JSON has no infinity, so
 `null` start as `-Infinity` and a `null` end as `Infinity`.
 
 After the round trip, `equals()` and `hash()` both hold when data is a string,
-a finite number, a boolean, or absent. Object data comes back as a new object,
-so `hash()` holds and `equals()` does not. Data that JSON cannot represent
-comes back changed. If two intervals share both bounds and differ only in
-`null` and absent data, they come back as one interval.
+a finite number, a boolean, or absent. For other data, `equals()` does not hold:
+an object comes back as a new object, a `Date` as a string, and `null` or `NaN`
+as absent.
+
+`hash()` still holds for that data, unless two intervals join. Intervals that
+share both bounds come back as one if their data comes back as the same string,
+number, or boolean, or as absent. `null` and absent data join in this way, and
+so do two equal dates.
 
 Use `equals()` when you expect inequality and want an early exit; use
 `hash()` when you want a cacheable fingerprint (e.g. memoization keys,
@@ -389,7 +395,7 @@ first if that is the intended interpretation. See [GLOSSARY.md](GLOSSARY.md).
 
 **Equality & Serialization:**
 - `equals(other: IntervalCollection<T>): boolean` - Equality by sorted intervals, with data compared by `===` (short-circuits on size mismatch). Use this instead of comparing hashes when inequality is likely — it exits on the first mismatch.
-- `hash(): string` - SHA-256 of the JSON text of the canonical interval list. Equal trees have the same hash; [the reverse can fail](#equality-serialization-and-hashing) for object or `null` data. Useful for change detection and memoization cache keys.
+- `hash(): string` - SHA-256 of the JSON text of the canonical interval list. Equal trees have the same hash; [the reverse can fail](#equality-serialization-and-hashing) for object or `null` data. Throws on data that `JSON.stringify` rejects. Useful for change detection and memoization cache keys.
 - `toJSON(): Array<[number, number, T | undefined]>` - Sorted intervals as `[start, end, data]` tuples. `JSON.stringify(tree)` uses this, so serialized trees are stable and topology-independent.
 
 ### Interval

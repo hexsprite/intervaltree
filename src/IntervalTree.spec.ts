@@ -1784,9 +1784,11 @@ describe('fromJSON', () => {
     expect(() => IntervalTree.fromJSON(json)).toThrow(message)
   })
 
-  it('still rejects an undefined bound in parsed input', () => {
-    const parsed = [[undefined, 5]] as unknown as Array<[number, number]>
-    expect(() => IntervalTree.fromJSON(parsed)).toThrow('start not number')
+  it.each([
+    ['start', [[undefined, 5]], 'start not number'],
+    ['end', [[1, undefined]], 'end not number'],
+  ])('still rejects an undefined %s in parsed input', (_label, parsed, message) => {
+    expect(() => IntervalTree.fromJSON(parsed as unknown as Array<[number, number]>)).toThrow(message)
   })
 })
 
