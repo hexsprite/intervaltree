@@ -136,4 +136,16 @@ describe('verify() with infinite bounds', () => {
     internals(tree).root._right = internals(IntervalTree.fromTuples([[NEG, 5]])).root
     expect(() => tree.verify()).toThrow(/out of order/)
   })
+
+  // Here the lower limit comes from the root, two levels up, and the node's own parent sets only the upper limit.
+  it.each([
+    ['-Infinity', NEG],
+    ['a finite start', 5],
+  ])('rejects %s in the left child of a right child when the root starts later', (_label, start) => {
+    const tree = IntervalTree.fromTuples([[10, 11], [20, 21], [30, 31]])
+    const { root } = internals(tree)
+    expect([root.start, root._right.start, root._right._left]).toEqual([20, 30, null])
+    root._right._left = internals(IntervalTree.fromTuples([[start, 6]])).root
+    expect(() => tree.verify()).toThrow(/out of order/)
+  })
 })
