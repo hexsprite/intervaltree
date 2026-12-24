@@ -22,9 +22,9 @@ npm run oracle-check # Oracle law tests, ~1 s
 npm run test:all     # npm test, then npm run oracle-check, then npm run model-check
 ```
 
-CI gates every PR to master on `pnpm oracle-check`, which fails when a law
-fails. Do not gate on `pnpm test:oracles`: it exits 0 when the gap check
-completes, so read its report instead.
+CI runs `pnpm oracle-check` on every PR to master, and it fails when a law
+fails. Do not use `pnpm test:oracles` as that check: it exits 0 when the gap
+check completes, so read its report instead.
 
 <!-- BEGIN @tanstack/oracles (template 4) -->
 

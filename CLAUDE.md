@@ -22,7 +22,7 @@ npm run clean        # Remove dist directory
 npm test             # Run unit tests once (Vitest)
 npm run test:watch   # Watch mode
 npm run model-check  # Property-based model check against the array oracle, ~30 s
-npm run oracle-check # Oracle law tests, ~1 s. CI gates every PR to master on this
+npm run oracle-check # Oracle law tests, ~1 s. CI runs this on every PR to master
 npm run test:all     # npm test, then npm run oracle-check, then npm run model-check
 npm run test:compat  # Build, pack, install the tarball, and smoke-test CJS + ESM imports
 ```
