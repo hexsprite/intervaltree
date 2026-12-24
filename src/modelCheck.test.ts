@@ -867,38 +867,46 @@ function startFrom(values: IntervalValue[]): { model: ArrayIntervalCollection, r
 
 type ModelCommand = fc.Command<ArrayIntervalCollection, IntervalTree>
 
-/** Each query a command makes, with the arguments that the tree compares with stored bounds. */
-function queriesOf(cmd: ModelCommand): Array<[query: string, ...bounds: number[]]> {
+/** A name for one comparison that a query makes, and whether a stored interval meets it exactly. */
+type Boundary = [name: string, isExact: (iv: Interval) => boolean]
+
+/** Each comparison between a command's arguments and the stored intervals. */
+function boundariesOf(cmd: ModelCommand): Boundary[] {
+  const onBound = (query: string, ...bounds: number[]): Boundary =>
+    [query, iv => bounds.includes(iv.start) || bounds.includes(iv.end)]
+  const byLength = (query: string, minLength: number, startingAt: number): Boundary[] => [
+    onBound(query, startingAt),
+    [`${query}, exact length`, iv => iv.end - Math.max(iv.start, startingAt) === minLength],
+  ]
+
   if (cmd instanceof SearchCommand)
-    return [['searchPoint', cmd.value]]
+    return [onBound('searchPoint', cmd.value)]
   if (cmd instanceof ContainsOverlapsCommand)
-    return [['contains', cmd.point], ['overlaps', cmd.start, cmd.end]]
+    return [onBound('contains', cmd.point), onBound('overlaps', cmd.start, cmd.end)]
   if (cmd instanceof SearchOverlapCommand)
-    return [['searchOverlap', cmd.start, cmd.end]]
+    return [onBound('searchOverlap', cmd.start, cmd.end)]
   if (cmd instanceof SearchEnvelopCommand)
-    return [['searchEnveloped', cmd.start, cmd.end]]
+    return [onBound('searchEnveloped', cmd.start, cmd.end)]
   if (cmd instanceof RemoveEnvelopedCommand)
-    return [['removeEnveloped', cmd.start, cmd.end]]
+    return [onBound('removeEnveloped', cmd.start, cmd.end)]
   if (cmd instanceof SearchByLengthStartingAtCommand)
-    return [['searchByLengthStartingAt', cmd.startingAt]]
+    return byLength('searchByLengthStartingAt', cmd.minLength, cmd.startingAt)
   if (cmd instanceof FindOneByLengthStartingAtCommand)
-    return [['findOneByLengthStartingAt', cmd.startingAt]]
+    return byLength('findOneByLengthStartingAt', cmd.minLength, cmd.startingAt)
   if (cmd instanceof FindOneWithFilterCommand)
-    return [['findOneByLengthStartingAt with filter', cmd.startingAt]]
+    return byLength('findOneByLengthStartingAt with filter', cmd.minLength, cmd.startingAt)
   return []
 }
 
-/** Runs a command, after counting each of its queries that lands on a stored start or end. */
+/** Runs a command, after counting each of its comparisons that a stored interval meets exactly. */
 class CountedCommand implements ModelCommand {
   constructor(private readonly inner: ModelCommand, private readonly reach: Map<string, number>) {}
 
   check = (m: Readonly<ArrayIntervalCollection>) => this.inner.check(m)
 
   run(m: ArrayIntervalCollection, r: IntervalTree): void {
-    for (const [query, ...bounds] of queriesOf(this.inner)) {
-      const onBound = m.toArray().some(iv => bounds.includes(iv.start) || bounds.includes(iv.end))
-      this.reach.set(query, (this.reach.get(query) ?? 0) + (onBound ? 1 : 0))
-    }
+    for (const [name, isExact] of boundariesOf(this.inner))
+      this.reach.set(name, (this.reach.get(name) ?? 0) + (m.toArray().some(isExact) ? 1 : 0))
     this.inner.run(m, r)
   }
 
@@ -1022,7 +1030,7 @@ describe('model checking', () => {
     )
   })
 
-  // Symptom: 0 of 27,587 point queries touched a stored bound, and nothing said so.
+  // Symptom: with seed 1, 0 of 17,776 searchPoint calls touched a stored bound, and nothing said so.
   it('small bounds reach stored bounds with every query', () => {
     const reach = new Map<string, number>()
     const counted = smallCommands.map(arb => arb.map((cmd: ModelCommand) => new CountedCommand(cmd, reach)))
@@ -1033,19 +1041,22 @@ describe('model checking', () => {
       // A fixed seed, because this test judges the generators and not the tree.
       { numRuns: 500, seed: 1 },
     )
-    // Each query runs about 250 to 650 times here, and the lowest count is 78.
+    // The lowest count is about 80 for bounds and over 20 for exact lengths. Generators that drift give 0.
     expect([...reach.keys()].sort()).toEqual([
       'contains',
       'findOneByLengthStartingAt',
       'findOneByLengthStartingAt with filter',
+      'findOneByLengthStartingAt with filter, exact length',
+      'findOneByLengthStartingAt, exact length',
       'overlaps',
       'removeEnveloped',
       'searchByLengthStartingAt',
+      'searchByLengthStartingAt, exact length',
       'searchEnveloped',
       'searchOverlap',
       'searchPoint',
     ])
-    for (const [query, count] of reach)
-      expect(count, query).toBeGreaterThan(25)
+    for (const [name, count] of reach)
+      expect(count, name).toBeGreaterThan(10)
   })
 })
