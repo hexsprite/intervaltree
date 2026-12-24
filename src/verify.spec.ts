@@ -97,3 +97,43 @@ describe('verify() detects corruption', () => {
     expect(() => tree.verify()).not.toThrow()
   })
 })
+
+describe('verify() with infinite bounds', () => {
+  const NEG = Number.NEGATIVE_INFINITY
+  const POS = Number.POSITIVE_INFINITY
+
+  // Symptom: verify() threw "start must lie in (-Infinity, Infinity)" on this valid tree, a regression in 2.1.0.
+  // The specs run with INTERVALTREE_DEBUG=1, so every mutation threw as well.
+  it.each([
+    ['one interval', [[NEG, 5]]],
+    ['both bounds infinite', [[NEG, POS]]],
+    ['several intervals at -Infinity', [[NEG, 5], [NEG, 9], [NEG, POS]]],
+    ['-Infinity left of finite starts', [[NEG, 5], [0, 3], [7, POS], [9, 12]]],
+  ] as Array<[string, Array<[number, number]>]>)('accepts a -Infinity start: %s', (_label, tuples) => {
+    expect(() => IntervalTree.fromTuples(tuples).verify()).not.toThrow()
+  })
+
+  it('accepts a -Infinity start through add, chop, and remove', () => {
+    const tree = new IntervalTree()
+    for (let i = 0; i < 8; i++)
+      tree.addInterval(i, i + 1)
+    tree.addInterval(NEG, 5)
+    tree.verify()
+    tree.chop(2, 100)
+    tree.verify()
+    expect(tree.toTuples()).toEqual([[NEG, 2], [0, 1], [1, 2]])
+    tree.remove(new Interval(NEG, 2))
+    tree.verify()
+    expect(tree.toTuples()).toEqual([[0, 1], [1, 2]])
+  })
+
+  // Symptom this guards against: accepting -Infinity anywhere would let these corrupt trees pass.
+  it.each([
+    ['right of a finite start', [[0, 5]]],
+    ['twice', [[NEG, 5]]],
+  ] as Array<[string, Array<[number, number]>]>)('still rejects a -Infinity start that appears %s', (_label, tuples) => {
+    const tree = IntervalTree.fromTuples(tuples)
+    internals(tree).root._right = internals(IntervalTree.fromTuples([[NEG, 5]])).root
+    expect(() => tree.verify()).toThrow(/out of order/)
+  })
+})

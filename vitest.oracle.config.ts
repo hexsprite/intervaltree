@@ -1,5 +1,8 @@
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
-  test: { include: ['src/**/*.oracle.test.ts'] },
+  test: {
+    env: { INTERVALTREE_DEBUG: '1' },
+    include: ['src/**/*.oracle.test.ts'],
+  },
 })
