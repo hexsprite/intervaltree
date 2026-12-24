@@ -127,8 +127,12 @@ export class ArrayIntervalCollection<T = unknown> implements IntervalCollection<
     return this.toSorted().filter(iv => iv.overlapsWith(start, end))
   }
 
-  /** Intervals fully contained within [start, end]: iv.start >= start && iv.end <= end. */
+  /**
+   * Intervals fully contained within [start, end]: iv.start >= start && iv.end <= end.
+   * @throws If `start > end` or either bound is NaN.
+   */
   searchEnveloped(start: number, end: number): Interval<T>[] {
+    assert(start <= end, 'start must be <= end')
     return this.toSorted().filter(iv => iv.start >= start && iv.end <= end)
   }
 
@@ -189,8 +193,12 @@ export class ArrayIntervalCollection<T = unknown> implements IntervalCollection<
     this.intervals = this.intervals.filter(iv => !iv.equals(interval))
   }
 
-  /** Removes intervals fully contained within [start, end]. Naive counterpart to chop's trimming. */
+  /**
+   * Removes intervals fully contained within [start, end]. Naive counterpart to chop's trimming.
+   * @throws If `start > end` or either bound is NaN.
+   */
   removeEnveloped(start: number, end: number): void {
+    assert(start <= end, 'start must be <= end')
     this.intervals = this.intervals.filter(iv => !(iv.start >= start && iv.end <= end))
   }
 

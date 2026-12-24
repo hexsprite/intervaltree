@@ -364,9 +364,16 @@ class SearchEnvelopCommand implements fc.Command<ArrayIntervalCollection, Interv
   check = () => true
 
   run(m: ArrayIntervalCollection, r: IntervalTree): void {
+    if (this.start > this.end) {
+      expect(() => r.searchEnveloped(this.start, this.end)).toThrow()
+      expect(() => m.searchEnveloped(this.start, this.end)).toThrow()
+      return
+    }
     const rResult = r.searchEnveloped(this.start, this.end)
     const mResult = m.searchEnveloped(this.start, this.end)
     expect(canon(rResult)).toEqual(canon(mResult))
+    if (this.start === this.end)
+      expect(rResult).toHaveLength(0)
   }
 
   toString = () => `searchEnveloped(${this.start}, ${this.end})`
@@ -476,11 +483,21 @@ class RemoveEnvelopedCommand implements fc.Command<ArrayIntervalCollection, Inte
   }
 
   run(m: ArrayIntervalCollection, r: IntervalTree): void {
-    m.removeEnveloped(this.start, this.end)
-    r.removeEnveloped(this.start, this.end)
+    const before = canon(m.toArray())
+    if (this.start > this.end) {
+      expect(() => m.removeEnveloped(this.start, this.end)).toThrow()
+      expect(() => r.removeEnveloped(this.start, this.end)).toThrow()
+    }
+    else {
+      m.removeEnveloped(this.start, this.end)
+      r.removeEnveloped(this.start, this.end)
+    }
 
     expect(canon(r.toArray())).toEqual(canon(m.toArray()))
     expect(r.size).toEqual(m.size)
+    // A literal check: an empty or inverted window removes nothing.
+    if (this.start >= this.end)
+      expect(canon(r.toArray())).toEqual(before)
   }
 
   toString = () => `removeEnveloped(${this.start}, ${this.end})`
@@ -766,7 +783,7 @@ class MapCommand implements fc.Command<ArrayIntervalCollection, IntervalTree> {
 
 interface IntervalValue { start: number, end: number, data?: unknown }
 
-/** Overlap query windows: mostly valid, sometimes empty or inverted. An interval arbitrary makes neither. */
+/** Windows for overlap queries and enveloped calls: mostly valid, sometimes empty or inverted. An interval arbitrary makes neither. */
 function windowArbitrary(ivArb: fc.Arbitrary<IntervalValue>): fc.Arbitrary<{ start: number, end: number }> {
   return fc.oneof(
     { weight: 4, arbitrary: ivArb },
@@ -800,7 +817,7 @@ function buildCommands(ivArb: fc.Arbitrary<IntervalValue>) {
       fc.array(anchoredRangeArbitrary, { minLength: 4, maxLength: 6 }),
     ).map(([v, a]) => new ChopAllCommand(v, a)),
     fc.constant(new CloneCommand()),
-    ivArb.map(v => new SearchEnvelopCommand(v)),
+    windowArbitrary(ivArb).map(v => new SearchEnvelopCommand(v)),
     fc.tuple(fc.integer({ min: 1 }), fc.integer()).map(
       ([minLength, startingAt]) => new FindOneWithFilterCommand(minLength, startingAt),
     ),
@@ -808,7 +825,7 @@ function buildCommands(ivArb: fc.Arbitrary<IntervalValue>) {
     fc.tuple(fc.integer(), windowArbitrary(ivArb)).map(
       ([point, range]) => new ContainsOverlapsCommand(point, range),
     ),
-    ivArb.map(v => new RemoveEnvelopedCommand(v)),
+    windowArbitrary(ivArb).map(v => new RemoveEnvelopedCommand(v)),
     fc.array(ivArb, { minLength: 0, maxLength: 8 }).map(v => new DifferenceCommand(v)),
     fc.array(anchoredRangeArbitrary, { minLength: 1, maxLength: 5 }).map(a => new DifferenceCommand([], a)),
     fc.array(ivArb, { minLength: 0, maxLength: 8 }).map(v => new UnionCommand(v)),

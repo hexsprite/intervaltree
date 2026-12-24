@@ -33,6 +33,7 @@ export interface IntervalCollection<T = unknown> {
   addInterval: (start: number, end: number, data?: T) => void
   remove: (interval: Interval<T>) => void
   removeAll: (intervals: Interval<T>[]) => void
+  /** Removes every interval that searchEnveloped(start, end) returns. Same window rule. */
   removeEnveloped: (start: number, end: number) => void
   /**
    * Removes [start, end) from every interval, splitting those that span it.
@@ -52,6 +53,10 @@ export interface IntervalCollection<T = unknown> {
    * (`start === end`) matches nothing. Throws if `start > end` or a bound is NaN.
    */
   searchOverlap: (start: number, end: number) => Interval<T>[]
+  /**
+   * All intervals that lie wholly inside [start, end]. An empty window
+   * (`start === end`) matches nothing. Throws if `start > end` or a bound is NaN.
+   */
   searchEnveloped: (start: number, end: number) => Interval<T>[]
   searchByLengthStartingAt: (minLength: number, startingAt: number) => Interval<T>[]
   /**

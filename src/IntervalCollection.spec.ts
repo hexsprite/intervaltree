@@ -386,3 +386,46 @@ describe('overlap window contract', () => {
     })
   }
 })
+
+describe('enveloped window contract', () => {
+  // Ends at 5, starts at 5, spans 5, and unbounded, so a wrong match has somewhere to come from.
+  const fixture: Array<[number, number, string?]> = [[-20, 1, 'e'], [0, 5, 'b'], [0, 10, 'a'], [5, 10, 'c'], [100, Number.POSITIVE_INFINITY, 'd']]
+  const emptyWindows: Array<[number, number]> = [[5, 5], [0, 0], [10, 10], [50, 50], [200, 200]]
+  const invalidWindows: Array<[number, number]> = [[8, 2], [Number.NaN, 3], [3, Number.NaN], [Number.NaN, Number.NaN]]
+
+  // Every expectation here is a literal value: the tree and the oracle once shared a wrong window formula.
+  for (const impl of impls) {
+    describe(impl.name, () => {
+      // Symptom: searchEnveloped(8, 2) returned [], while searchOverlap(8, 2) threw.
+      it.each(invalidWindows)('throws on the invalid window [%d, %d] and leaves the collection unchanged', (start, end) => {
+        const c = impl.make(fixture)
+        expect(() => c.searchEnveloped(start, end)).toThrow('start must be <= end')
+        expect(() => c.removeEnveloped(start, end)).toThrow('start must be <= end')
+        expect(bounds(c.toArray())).toEqual(fixture)
+      })
+
+      it('throws on an invalid window even when the collection is empty', () => {
+        const c = impl.make()
+        expect(() => c.searchEnveloped(8, 2)).toThrow('start must be <= end')
+        expect(() => c.removeEnveloped(8, 2)).toThrow('start must be <= end')
+      })
+
+      it.each(emptyWindows)('matches and removes nothing in the empty window [%d, %d]', (start, end) => {
+        const c = impl.make(fixture)
+        expect(bounds(c.searchEnveloped(start, end))).toEqual([])
+        c.removeEnveloped(start, end)
+        expect(bounds(c.toArray())).toEqual(fixture)
+      })
+
+      it('still matches a window equal to an interval and an unbounded one', () => {
+        const c = impl.make(fixture)
+        expect(bounds(c.searchEnveloped(5, 10))).toEqual([[5, 10, 'c']])
+        expect(bounds(c.searchEnveloped(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY))).toEqual(fixture)
+        c.removeEnveloped(5, 10)
+        expect(bounds(c.toArray())).toEqual([[-20, 1, 'e'], [0, 5, 'b'], [0, 10, 'a'], [100, Number.POSITIVE_INFINITY, 'd']])
+        c.removeEnveloped(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY)
+        expect(c.size).toBe(0)
+      })
+    })
+  }
+})
