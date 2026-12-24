@@ -325,7 +325,7 @@ first if that is the intended interpretation. See [GLOSSARY.md](GLOSSARY.md).
 
 **Searching:**
 - `searchPoint(point: number)` - Find all intervals containing a point
-- `searchOverlap(start: number, end: number)` - Find all intervals overlapping a range
+- `searchOverlap(start: number, end: number)` - Find all intervals overlapping a range. An empty range (`start === end`) matches nothing; an inverted range or a NaN bound throws
 - `searchEnveloped(start: number, end: number)` - Find intervals completely within a range
 - `searchByLengthStartingAt(length: number, start: number)` - Find intervals by minimum length
 - `findOneByLengthStartingAt(minLength: number, startingAt: number, filterFn?: (iv: Interval<T>) => boolean)` - First canonical result; O(log n + k) without a filter, where k counts qualifying intervals containing startingAt. A filter can require O(n).
@@ -336,7 +336,7 @@ first if that is the intended interpretation. See [GLOSSARY.md](GLOSSARY.md).
 
 **Boolean Checks:**
 - `contains(point: number): boolean` - Check if any interval contains a point
-- `overlaps(start: number, end: number): boolean` - Check if any interval overlaps with range
+- `overlaps(start: number, end: number): boolean` - Check if any interval overlaps with range. Same range rule as `searchOverlap`
 - `isEmpty: boolean` - Check if the tree is empty (getter)
 
 **Set Operations:**
@@ -375,7 +375,7 @@ first if that is the intended interpretation. See [GLOSSARY.md](GLOSSARY.md).
 - `data` - Get the associated data
 - `length` - Get the interval length (end - start)
 - `containsPoint(point: number)` - Check if interval contains a point
-- `overlapsWith(start: number, end: number)` - Check if interval overlaps with range
+- `overlapsWith(start: number, end: number)` - Check if interval overlaps with range. Same range rule as `searchOverlap`
 - `equals(other: Interval)` - Check equality with another interval
 
 ### `compareIntervals(a: Interval, b: Interval)`

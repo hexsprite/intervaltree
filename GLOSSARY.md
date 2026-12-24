@@ -8,7 +8,7 @@ interpretations of the same data structure, used in scheduling examples.
 | Interval | An immutable half-open stretch `[start, end)` with optional data. Stored intervals always have `start < end`. |
 | Bounds | The inclusive start and exclusive end of an interval or query window. |
 | Data | The caller's payload. Together with the bounds, its identity determines interval equality. |
-| Window | The bounds passed to a query or mutation. An empty window stores nothing; `chop` and `chopAll` treat it as a no-op. |
+| Window | The bounds passed to a query or mutation. An empty window stores nothing; `chop` and `chopAll` treat it as a no-op, and overlap queries match nothing in it. |
 | Gap | A maximal part of a window covered by no stored interval. It has no source data. |
 | Busy interval | A stored interval interpreted as occupied time by a caller. |
 | Free slot | A stored interval interpreted as open time by a caller. |

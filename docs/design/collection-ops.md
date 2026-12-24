@@ -22,8 +22,9 @@ would remove the independence that the model check is intended to test.
 Empty mutation windows are no-ops; inverted or NaN bounds are errors. This
 preserves the explicit empty-range decision made for 2.1.0. A future uniform
 query-validation change should apply the same rule, with regression tests and
-a breaking release notice: current query methods do not consistently enforce
-it. This design resolution does not change their existing error behavior.
+a breaking release notice. Release 3.0.0 applies it to the overlap queries:
+`searchOverlap`, `overlaps`, and `Interval.overlapsWith`. `searchEnveloped` and
+`removeEnveloped` still accept an inverted or NaN window and match nothing.
 
 Set-algebra inputs can widen to `IntervalCollection<T>` in a minor release,
 while each adapter retains its concrete return type. Implementations must read

@@ -345,3 +345,44 @@ describe('chop and chopAll range contract', () => {
     })
   }
 })
+
+describe('overlap window contract', () => {
+  // Touching at 5, spanning 5, and unbounded, so a wrong match has somewhere to come from.
+  const fixture: Array<[number, number, string?]> = [[0, 10, 'a'], [0, 5, 'b'], [5, 10, 'c'], [100, Number.POSITIVE_INFINITY, 'd']]
+  const emptyWindows: Array<[number, number]> = [[5, 5], [0, 0], [10, 10], [50, 50], [200, 200]]
+  const invalidWindows: Array<[number, number]> = [[8, 2], [Number.NaN, 3], [3, Number.NaN], [Number.NaN, Number.NaN]]
+
+  // The tree and the oracle once shared a wrong formula, so the model check
+  // could not see it. Every expectation here is a literal value.
+  for (const impl of impls) {
+    describe(impl.name, () => {
+      // Symptom: searchOverlap(5, 5) returned [0, 10), although an empty window shares no point with it.
+      it.each(emptyWindows)('matches nothing in the empty window [%d, %d)', (start, end) => {
+        const c = impl.make(fixture)
+        expect(bounds(c.searchOverlap(start, end))).toEqual([])
+        expect(c.overlaps(start, end)).toBe(false)
+      })
+
+      // Symptom: searchOverlap(8, 2) returned [0, 10) instead of rejecting the window.
+      it.each(invalidWindows)('throws on the invalid window [%d, %d)', (start, end) => {
+        const c = impl.make(fixture)
+        expect(() => c.searchOverlap(start, end)).toThrow('start must be <= end')
+        expect(() => c.overlaps(start, end)).toThrow('start must be <= end')
+      })
+
+      it('throws on an invalid window even when the collection is empty', () => {
+        const c = impl.make()
+        expect(() => c.searchOverlap(8, 2)).toThrow('start must be <= end')
+        expect(() => c.overlaps(8, 2)).toThrow('start must be <= end')
+      })
+
+      it('still matches the smallest nonempty window and an unbounded one', () => {
+        const c = impl.make(fixture)
+        expect(bounds(c.searchOverlap(5, 5 + Number.EPSILON * 4))).toEqual([[0, 10, 'a'], [5, 10, 'c']])
+        expect(c.overlaps(5, 5 + Number.EPSILON * 4)).toBe(true)
+        expect(c.searchOverlap(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY)).toHaveLength(4)
+        expect(c.overlaps(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY)).toBe(true)
+      })
+    })
+  }
+})

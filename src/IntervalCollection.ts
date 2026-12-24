@@ -47,6 +47,10 @@ export interface IntervalCollection<T = unknown> {
   chopAll: (ranges: Array<[number, number]>) => void
   mergeOverlaps: () => void
   searchPoint: (point: number) => Interval<T>[]
+  /**
+   * All intervals that share a point with [start, end). An empty window
+   * (`start === end`) matches nothing. Throws if `start > end` or a bound is NaN.
+   */
   searchOverlap: (start: number, end: number) => Interval<T>[]
   searchEnveloped: (start: number, end: number) => Interval<T>[]
   searchByLengthStartingAt: (minLength: number, startingAt: number) => Interval<T>[]
@@ -60,6 +64,7 @@ export interface IntervalCollection<T = unknown> {
     filterFn?: (iv: Interval<T>) => boolean,
   ) => Interval<T> | undefined
   contains: (point: number) => boolean
+  /** Whether searchOverlap(start, end) would match anything. Same window rule. */
   overlaps: (start: number, end: number) => boolean
   clone: () => IntervalCollection<T>
   equals: (other: IntervalCollection<T>) => boolean

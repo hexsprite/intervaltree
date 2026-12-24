@@ -61,8 +61,13 @@ export class Interval<T = unknown> {
     return this.start <= point && point < this.end
   }
 
+  /**
+   * Whether this interval shares a point with [start, end). An empty window shares none.
+   * @throws If `start > end` or either bound is NaN.
+   */
   overlapsWith(start: number, end: number): boolean {
-    return this.start < end && this.end > start
+    assert(start <= end, 'start must be <= end')
+    return start < end && this.start < end && this.end > start
   }
 
   /** Available length from `startingAt` onwards within this interval. */
