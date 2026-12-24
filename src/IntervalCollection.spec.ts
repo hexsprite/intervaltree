@@ -391,7 +391,7 @@ describe.each([
     expect(c.toTuples()).toEqual([[0, 10, 'a']])
   })
 
-  // Symptom: ArrayIntervalCollection printed "IntervalTree([ ... ])", so a failing model check named the wrong side.
+  // Symptom: ArrayIntervalCollection printed "IntervalTree([ ... ])", so logs named the wrong class.
   it('names its own class in toString', () => {
     const c = new Collection<string>([new Interval(0, 10), new Interval(20, 30, 'a')])
     expect(c.toString()).toBe(`${name}([ Interval(0, 10, length=10), Interval(20, 30, length=10, data=a) ])`)
