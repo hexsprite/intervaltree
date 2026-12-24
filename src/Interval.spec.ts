@@ -38,3 +38,22 @@ describe('interval numeric edge cases', () => {
     expect(iv.containsPoint(1.5)).toBe(false)
   })
 })
+
+describe('overlapsWith window contract', () => {
+  const iv = new Interval(0, 10)
+
+  // Symptom: overlapsWith(5, 5) was true, although an empty window shares no point with the interval.
+  it('is false for an empty window', () => {
+    expect(iv.overlapsWith(5, 5)).toBe(false)
+  })
+
+  it.each([[8, 2], [Number.NaN, 3], [3, Number.NaN]])('throws on the invalid window [%d, %d)', (start, end) => {
+    expect(() => iv.overlapsWith(start, end)).toThrow('start must be <= end')
+  })
+
+  it('keeps half-open semantics for a nonempty window', () => {
+    expect(iv.overlapsWith(9, 12)).toBe(true)
+    expect(iv.overlapsWith(10, 12)).toBe(false)
+    expect(iv.overlapsWith(-5, 0)).toBe(false)
+  })
+})

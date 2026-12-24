@@ -389,14 +389,24 @@ export class IntervalTree<T = unknown> implements IntervalCollection<T> {
     return IntervalTree.#of(this.core.clone(), this.merged)
   }
 
-  // all intervals overlapping the given range.
+  /**
+   * All intervals that share a point with [start, end). An empty window
+   * (`start === end`) shares none, so it matches nothing.
+   * @throws If `start > end` or either bound is NaN.
+   */
   public searchOverlap(start: number, end: number): Interval<T>[] {
-    return this.core.searchOverlap(start, end)
+    assertValidRange(start, end)
+    // The core's strict comparisons would match an interval that spans an empty window.
+    return start === end ? [] : this.core.searchOverlap(start, end)
   }
 
-  /** Whether any interval in the tree overlaps with [start, end). */
+  /**
+   * Whether any interval shares a point with [start, end). False for an empty window.
+   * @throws If `start > end` or either bound is NaN.
+   */
   public overlaps(start: number, end: number): boolean {
-    return this.core.hasOverlap(start, end)
+    assertValidRange(start, end)
+    return start !== end && this.core.hasOverlap(start, end)
   }
 
   public toSorted(): Interval<T>[] {

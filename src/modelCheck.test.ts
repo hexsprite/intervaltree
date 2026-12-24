@@ -238,9 +238,17 @@ class SearchOverlapCommand implements fc.Command<ArrayIntervalCollection, Interv
   check = () => true
 
   run(m: ArrayIntervalCollection, r: IntervalTree): void {
+    if (this.start > this.end) {
+      expect(() => r.searchOverlap(this.start, this.end)).toThrow()
+      expect(() => m.searchOverlap(this.start, this.end)).toThrow()
+      return
+    }
     const rResult = r.searchOverlap(this.start, this.end)
     const mResult = m.searchOverlap(this.start, this.end)
     expect(canon(rResult)).toEqual(canon(mResult))
+    // A literal check: both sides once agreed on the same wrong answer.
+    if (this.start === this.end)
+      expect(rResult).toHaveLength(0)
   }
 
   toString = () => `searchOverlap(${this.start}, ${this.end})`
@@ -441,7 +449,14 @@ class ContainsOverlapsCommand implements fc.Command<ArrayIntervalCollection, Int
 
   run(m: ArrayIntervalCollection, r: IntervalTree): void {
     expect(r.contains(this.point)).toBe(m.contains(this.point))
+    if (this.start > this.end) {
+      expect(() => r.overlaps(this.start, this.end)).toThrow()
+      expect(() => m.overlaps(this.start, this.end)).toThrow()
+      return
+    }
     expect(r.overlaps(this.start, this.end)).toBe(m.overlaps(this.start, this.end))
+    if (this.start === this.end)
+      expect(r.overlaps(this.start, this.end)).toBe(false)
   }
 
   toString = () => `containsOverlaps(${this.point}, ${this.start}, ${this.end})`
@@ -751,6 +766,15 @@ class MapCommand implements fc.Command<ArrayIntervalCollection, IntervalTree> {
 
 interface IntervalValue { start: number, end: number, data?: unknown }
 
+/** Overlap query windows: mostly valid, sometimes empty or inverted. An interval arbitrary makes neither. */
+function windowArbitrary(ivArb: fc.Arbitrary<IntervalValue>): fc.Arbitrary<{ start: number, end: number }> {
+  return fc.oneof(
+    { weight: 4, arbitrary: ivArb },
+    { weight: 1, arbitrary: ivArb.map(({ start }) => ({ start, end: start })) },
+    { weight: 1, arbitrary: ivArb.map(({ start, end }) => ({ start: end, end: start })) },
+  )
+}
+
 // Parameterized over the interval arbitrary so the same command suite can run
 // against both integer bounds and float bounds (see floatIntervalArbitrary).
 function buildCommands(ivArb: fc.Arbitrary<IntervalValue>) {
@@ -767,7 +791,7 @@ function buildCommands(ivArb: fc.Arbitrary<IntervalValue>) {
     ),
     fc.constant(new SizeConsistencyCommand()),
     fc.constant(new MergeOverlapsCommand()),
-    ivArb.map(v => new SearchOverlapCommand(v)),
+    windowArbitrary(ivArb).map(v => new SearchOverlapCommand(v)),
     fc.array(ivArb, { minLength: 1, maxLength: 3 }).map(v => new ChopAllCommand(v)),
     // More than 3 ranges takes the tree's sweep path; anchored ranges overlap
     // stored intervals and each other.
@@ -781,7 +805,7 @@ function buildCommands(ivArb: fc.Arbitrary<IntervalValue>) {
       ([minLength, startingAt]) => new FindOneWithFilterCommand(minLength, startingAt),
     ),
     fc.constant(new FirstLastCommand()),
-    fc.tuple(fc.integer(), ivArb).map(
+    fc.tuple(fc.integer(), windowArbitrary(ivArb)).map(
       ([point, range]) => new ContainsOverlapsCommand(point, range),
     ),
     ivArb.map(v => new RemoveEnvelopedCommand(v)),

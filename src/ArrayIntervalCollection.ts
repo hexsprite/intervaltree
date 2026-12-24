@@ -121,7 +121,9 @@ export class ArrayIntervalCollection<T = unknown> implements IntervalCollection<
     return this.toSorted().filter(iv => iv.containsPoint(point))
   }
 
+  // Each query checks the window itself, because an empty collection never calls overlapsWith.
   searchOverlap(start: number, end: number): Interval<T>[] {
+    assert(start <= end, 'start must be <= end')
     return this.toSorted().filter(iv => iv.overlapsWith(start, end))
   }
 
@@ -135,6 +137,7 @@ export class ArrayIntervalCollection<T = unknown> implements IntervalCollection<
   }
 
   overlaps(start: number, end: number): boolean {
+    assert(start <= end, 'start must be <= end')
     return this.intervals.some(iv => iv.overlapsWith(start, end))
   }
 

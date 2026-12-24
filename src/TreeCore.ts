@@ -840,10 +840,12 @@ export class TreeCore<T> {
     return this.root ? this.root.hasPoint(point) : false
   }
 
+  /** The caller guarantees start < end; nothing checks it here. */
   searchOverlap(start: number, end: number): Interval<T>[] {
     return this.root ? this.root.searchOverlap(start, end, []) : []
   }
 
+  /** The caller guarantees start < end; nothing checks it here. */
   hasOverlap(start: number, end: number): boolean {
     return this.root ? this.root.hasOverlap(start, end) : false
   }
