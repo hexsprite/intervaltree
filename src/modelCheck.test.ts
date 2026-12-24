@@ -826,6 +826,85 @@ function buildCommands(ivArb: fc.Arbitrary<IntervalValue>) {
 
 const allCommands = buildCommands(intervalArbitrary)
 
+// The full integer range almost never puts a query on a stored start or end, so
+// an off-by-one fault such as `<` for `<=` passes the campaigns that use it.
+// Here every bound comes from 0..40, so queries, stored bounds, and ties collide.
+const SMALL_MAX = 40
+const smallIntervalArbitrary = fc.integer({ min: 0, max: SMALL_MAX - 1 }).chain(start =>
+  fc.record({
+    start: fc.constant(start),
+    end: fc.integer({ min: start + 1, max: SMALL_MAX }),
+    data: fc.constantFrom(...DATA_POOL),
+  }),
+)
+const smallPointArbitrary = fc.integer({ min: 0, max: SMALL_MAX })
+const smallLengthQueryArbitrary = fc.tuple(fc.integer({ min: 1, max: SMALL_MAX }), smallPointArbitrary)
+
+const smallCommands = [
+  ...buildCommands(smallIntervalArbitrary),
+  // buildCommands draws points and lengths from the full range. Those stay, as
+  // queries far outside the tree, and these add the ones that land inside it.
+  smallPointArbitrary.map(v => new SearchCommand(v)),
+  smallLengthQueryArbitrary.map(([l, s]) => new FindOneByLengthStartingAtCommand(l, s)),
+  smallLengthQueryArbitrary.map(([l, s]) => new SearchByLengthStartingAtCommand(l, s)),
+  smallLengthQueryArbitrary.map(([l, s]) => new FindOneWithFilterCommand(l, s)),
+  fc.tuple(smallPointArbitrary, windowArbitrary(smallIntervalArbitrary)).map(
+    ([point, range]) => new ContainsOverlapsCommand(point, range),
+  ),
+]
+
+/**
+ * Intervals stored before the first command. From an empty tree, most queries
+ * run on three intervals or fewer. Command lists stay short for the same
+ * reason: chops and merges soon shrink the tree.
+ */
+const smallStartArbitrary = fc.array(smallIntervalArbitrary, { minLength: 10, maxLength: 40 })
+
+function startFrom(values: IntervalValue[]): { model: ArrayIntervalCollection, real: IntervalTree } {
+  const intervals = values.map(v => new Interval(v.start, v.end, v.data))
+  return { model: new ArrayIntervalCollection(intervals), real: new IntervalTree(intervals) }
+}
+
+type ModelCommand = fc.Command<ArrayIntervalCollection, IntervalTree>
+
+/** Each query a command makes, with the arguments that the tree compares with stored bounds. */
+function queriesOf(cmd: ModelCommand): Array<[query: string, ...bounds: number[]]> {
+  if (cmd instanceof SearchCommand)
+    return [['searchPoint', cmd.value]]
+  if (cmd instanceof ContainsOverlapsCommand)
+    return [['contains', cmd.point], ['overlaps', cmd.start, cmd.end]]
+  if (cmd instanceof SearchOverlapCommand)
+    return [['searchOverlap', cmd.start, cmd.end]]
+  if (cmd instanceof SearchEnvelopCommand)
+    return [['searchEnveloped', cmd.start, cmd.end]]
+  if (cmd instanceof RemoveEnvelopedCommand)
+    return [['removeEnveloped', cmd.start, cmd.end]]
+  if (cmd instanceof SearchByLengthStartingAtCommand)
+    return [['searchByLengthStartingAt', cmd.startingAt]]
+  if (cmd instanceof FindOneByLengthStartingAtCommand)
+    return [['findOneByLengthStartingAt', cmd.startingAt]]
+  if (cmd instanceof FindOneWithFilterCommand)
+    return [['findOneByLengthStartingAt with filter', cmd.startingAt]]
+  return []
+}
+
+/** Runs a command, after counting each of its queries that lands on a stored start or end. */
+class CountedCommand implements ModelCommand {
+  constructor(private readonly inner: ModelCommand, private readonly reach: Map<string, number>) {}
+
+  check = (m: Readonly<ArrayIntervalCollection>) => this.inner.check(m)
+
+  run(m: ArrayIntervalCollection, r: IntervalTree): void {
+    for (const [query, ...bounds] of queriesOf(this.inner)) {
+      const onBound = m.toArray().some(iv => bounds.includes(iv.start) || bounds.includes(iv.end))
+      this.reach.set(query, (this.reach.get(query) ?? 0) + (onBound ? 1 : 0))
+    }
+    this.inner.run(m, r)
+  }
+
+  toString = () => this.inner.toString()
+}
+
 describe('sequential chops stress', () => {
   it('mixed ops + chop loop preserves tree invariants', () => {
     type Op
@@ -926,5 +1005,47 @@ describe('model checking', () => {
         path: process.env.FC_PATH,
       },
     )
+  })
+
+  // Symptom: `iv.end < qe` in Node.searchEnveloped passed every other campaign.
+  it('small bounds on a filled tree', () => {
+    fc.assert(
+      fc.property(smallStartArbitrary, fc.commands(smallCommands, { maxCommands: 40, size: 'max' }), (start, cmds) => {
+        fc.modelRun(() => startFrom(start), cmds)
+      }),
+      {
+        numRuns: (Number(process.env.NUM_RUNS) || 200) * 20,
+        endOnFailure: !process.env.FC_SHRINK,
+        seed: process.env.FC_SEED ? Number(process.env.FC_SEED) : undefined,
+        path: process.env.FC_PATH,
+      },
+    )
+  })
+
+  // Symptom: 0 of 27,587 point queries touched a stored bound, and nothing said so.
+  it('small bounds reach stored bounds with every query', () => {
+    const reach = new Map<string, number>()
+    const counted = smallCommands.map(arb => arb.map((cmd: ModelCommand) => new CountedCommand(cmd, reach)))
+    fc.assert(
+      fc.property(smallStartArbitrary, fc.commands(counted, { maxCommands: 40, size: 'max' }), (start, cmds) => {
+        fc.modelRun(() => startFrom(start), cmds)
+      }),
+      // A fixed seed, because this test judges the generators and not the tree.
+      { numRuns: 500, seed: 1 },
+    )
+    // Each query runs about 250 to 650 times here, and the lowest count is 78.
+    expect([...reach.keys()].sort()).toEqual([
+      'contains',
+      'findOneByLengthStartingAt',
+      'findOneByLengthStartingAt with filter',
+      'overlaps',
+      'removeEnveloped',
+      'searchByLengthStartingAt',
+      'searchEnveloped',
+      'searchOverlap',
+      'searchPoint',
+    ])
+    for (const [query, count] of reach)
+      expect(count, query).toBeGreaterThan(25)
   })
 })
