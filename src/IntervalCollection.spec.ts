@@ -346,6 +346,58 @@ describe('chop and chopAll range contract', () => {
   }
 })
 
+// The array oracle drifted from the tree in these three places. Every expectation is a literal value.
+describe.each([
+  ['IntervalTree', IntervalTree],
+  ['ArrayIntervalCollection', ArrayIntervalCollection],
+] as const)('stored instances, bad batches, and labels: %s', (name, Collection) => {
+  // Symptom: NaN never equals itself, so ArrayIntervalCollection.remove kept the interval.
+  it('removes a stored instance that carries NaN data', () => {
+    const iv = new Interval(0, 10, Number.NaN)
+    const c = new Collection<number>([iv, new Interval(20, 30, 1)])
+    c.remove(iv)
+    expect(c.toTuples()).toEqual([[20, 30, 1]])
+    c.remove(iv)
+    expect(c.size).toBe(1)
+  })
+
+  it('removes one entry per call when the same NaN instance is stored twice', () => {
+    const iv = new Interval(0, 10, Number.NaN)
+    const c = new Collection<number>([iv, iv])
+    expect(c.size).toBe(2)
+    c.remove(iv)
+    expect(c.size).toBe(1)
+    c.remove(iv)
+    expect(c.size).toBe(0)
+  })
+
+  it('keeps an interval with NaN data that is a different instance', () => {
+    const c = new Collection<number>([new Interval(0, 10, Number.NaN)])
+    c.remove(new Interval(0, 10, Number.NaN))
+    expect(c.size).toBe(1)
+  })
+
+  // Symptom: ArrayIntervalCollection.chopAll cut [1, 2), then threw on "6", and stayed at [[0, 1], [2, 10]].
+  it.each([
+    ['after a valid range', [[1, 2], [4, '6']]],
+    ['before a valid range', [['4', 6], [1, 2]]],
+    ['in a long batch', [[1, 2], [3, 4], [5, 6], [7, 8], [8, '9']]],
+    ['in an empty range', [['2', '2']]],
+    ['as null', [[1, 2], [null, 5]]],
+  ])('chopAll rejects a nonnumeric bound %s and changes nothing', (_label, ranges) => {
+    const c = new Collection<string>([new Interval(0, 10, 'a')])
+    // Untyped JavaScript callers can pass anything.
+    expect(() => c.chopAll(ranges as Array<[number, number]>)).toThrow('chopAll bounds must be numbers')
+    expect(c.toTuples()).toEqual([[0, 10, 'a']])
+  })
+
+  // Symptom: ArrayIntervalCollection printed "IntervalTree([ ... ])", so a failing model check named the wrong side.
+  it('names its own class in toString', () => {
+    const c = new Collection<string>([new Interval(0, 10), new Interval(20, 30, 'a')])
+    expect(c.toString()).toBe(`${name}([ Interval(0, 10, length=10), Interval(20, 30, length=10, data=a) ])`)
+  })
+})
+
 describe('overlap window contract', () => {
   // Touching at 5, spanning 5, and unbounded, so a wrong match has somewhere to come from.
   const fixture: Array<[number, number, string?]> = [[0, 10, 'a'], [0, 5, 'b'], [5, 10, 'c'], [100, Number.POSITIVE_INFINITY, 'd']]

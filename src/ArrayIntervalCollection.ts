@@ -108,11 +108,13 @@ export class ArrayIntervalCollection<T = unknown> implements IntervalCollection<
   /**
    * Naive batch chop: just chop() once per range. O(ranges * n) — fine for an oracle.
    * Validates every range first, so a thrown error leaves the collection unchanged.
-   * @throws If any range has `start > end` or a NaN bound.
+   * @throws If any range has `start > end`, a NaN bound, or a nonnumeric bound.
    */
   chopAll(ranges: Array<[number, number]>): void {
-    for (const [start, end] of ranges)
+    for (const [start, end] of ranges) {
+      assert(typeof start === 'number' && typeof end === 'number', 'chopAll bounds must be numbers')
       assert(start <= end, 'start must be <= end')
+    }
     for (const [start, end] of ranges)
       this.chop(start, end)
   }
@@ -185,8 +187,12 @@ export class ArrayIntervalCollection<T = unknown> implements IntervalCollection<
     this.intervals = merged
   }
 
+  /** Removes at most one entry: the first that is this instance, or that equals it. */
   remove(interval: Interval<T>): void {
-    this.intervals = this.intervals.filter(iv => !iv.equals(interval))
+    // NaN data never equals itself, so equals() alone misses a stored instance that carries it.
+    const index = this.intervals.findIndex(iv => iv === interval || iv.equals(interval))
+    if (index !== -1)
+      this.intervals.splice(index, 1)
   }
 
   /** Removes intervals fully contained within [start, end]. Naive counterpart to chop's trimming. */
@@ -252,7 +258,7 @@ export class ArrayIntervalCollection<T = unknown> implements IntervalCollection<
   }
 
   public toString() {
-    return `IntervalTree([ ${this.toSorted()
+    return `ArrayIntervalCollection([ ${this.toSorted()
       .map(iv => iv.toString())
       .join(', ')} ])`
   }
