@@ -850,7 +850,7 @@ export class TreeCore<T> {
     return this.root ? this.root.hasOverlap(start, end) : false
   }
 
-  /** Intervals with `start >= qs && end <= qe`, in order. */
+  /** Intervals with `start >= qs && end <= qe`, in order. The caller guarantees qs <= qe; nothing checks it here. */
   searchEnveloped(qs: number, qe: number): Interval<T>[] {
     return this.root ? this.root.searchEnveloped(qs, qe, []) : []
   }

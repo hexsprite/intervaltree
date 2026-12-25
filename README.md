@@ -321,12 +321,12 @@ first if that is the intended interpretation. See [GLOSSARY.md](GLOSSARY.md).
 - `addAll(intervals: Interval<T>[])` - Add multiple intervals
 - `remove(interval: Interval<T>)` - Remove a specific interval
 - `removeAll(intervals: Interval<T>[])` - Remove multiple intervals
-- `removeEnveloped(start: number, end: number)` - Remove intervals contained within range
+- `removeEnveloped(start: number, end: number)` - Remove intervals contained within range. Same range rule as `searchEnveloped`
 
 **Searching:**
 - `searchPoint(point: number)` - Find all intervals containing a point
 - `searchOverlap(start: number, end: number)` - Find all intervals overlapping a range. An empty range (`start === end`) matches nothing; an inverted range or a NaN bound throws
-- `searchEnveloped(start: number, end: number)` - Find intervals completely within a range
+- `searchEnveloped(start: number, end: number)` - Find intervals completely within a range. Same range rule as `searchOverlap`
 - `searchByLengthStartingAt(length: number, start: number)` - Find intervals by minimum length
 - `findOneByLengthStartingAt(minLength: number, startingAt: number, filterFn?: (iv: Interval<T>) => boolean)` - First canonical result; O(log n + k) without a filter, where k counts qualifying intervals containing startingAt. A filter can require O(n).
 

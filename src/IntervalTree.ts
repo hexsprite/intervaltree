@@ -272,8 +272,12 @@ export class IntervalTree<T = unknown> implements IntervalCollection<T> {
    *   - Dense (M ≥ N/8) → second walk collects survivors, rebuild via TreeCore.from (O(N)).
    *   - Sparse → per-remove path (O(M log N) with rebalancing amortized).
    * Removing intervals never creates overlaps, so `merged` stays as it is.
+   *
+   * An empty window (`start === end`) envelops nothing, so it is a no-op.
+   * @throws If `start > end` or either bound is NaN.
    */
   public removeEnveloped(start: number, end: number): void {
+    assertValidRange(start, end)
     const removed = this.core.searchEnveloped(start, end)
     if (removed.length === 0)
       return
@@ -296,8 +300,11 @@ export class IntervalTree<T = unknown> implements IntervalCollection<T> {
   /**
    * Searches for intervals that are completely enveloped by the specified range.
    * Single tree walk with subtree pruning — see Node.searchEnveloped in TreeCore.ts.
+   * An empty window (`start === end`) envelops nothing.
+   * @throws If `start > end` or either bound is NaN.
    */
   public searchEnveloped(start: number, end: number): Interval<T>[] {
+    assertValidRange(start, end)
     return this.core.searchEnveloped(start, end)
   }
 
