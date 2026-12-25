@@ -1,5 +1,25 @@
 # Changelog
 
+## [3.0.0](https://github.com/hexsprite/intervaltree/compare/v2.1.0...v3.0.0) (2026-12-25)
+
+
+### ⚠ BREAKING CHANGES
+
+* searchEnveloped and removeEnveloped now throw when start is greater than end or a bound is NaN. Previously they matched nothing. An empty window still matches nothing.
+* searchOverlap, overlaps, and Interval.overlapsWith now match nothing when start equals end, and throw when start is greater than end or a bound is NaN. Previously an empty or inverted window could match an interval that spans it, and a NaN bound matched nothing.
+* findOneByLengthStartingAt now selects by clipped start, then end, matching searchByLengthStartingAt; previously it selected by original start. ArrayIntervalCollection also returns canonical arrays and rejects nonpositive length queries.
+
+### Bug Fixes
+
+* accept a -Infinity start in verify() ([#21](https://github.com/hexsprite/intervaltree/issues/21)) ([e5a055d](https://github.com/hexsprite/intervaltree/commit/e5a055d9b95fcaa9aa297ca50f1c80d708b1f060))
+* align ArrayIntervalCollection with the tree on remove, chopAll, and toString ([#23](https://github.com/hexsprite/intervaltree/issues/23)) ([8edc18a](https://github.com/hexsprite/intervaltree/commit/8edc18a34dd89b1edd022a13ce993a46b77d635e))
+* honor clipped length in interval queries ([#15](https://github.com/hexsprite/intervaltree/issues/15)) ([1547781](https://github.com/hexsprite/intervaltree/commit/1547781162c3502dc45927bcf61eee3689c5b97e))
+* match nothing in empty overlap windows and reject invalid ones ([#18](https://github.com/hexsprite/intervaltree/issues/18)) ([29bbe4d](https://github.com/hexsprite/intervaltree/commit/29bbe4dd82779e3e6bedafb38f22642ddf84f3c6))
+* preserve interval data and hashes in batch chopping ([#16](https://github.com/hexsprite/intervaltree/issues/16)) ([6b396ed](https://github.com/hexsprite/intervaltree/commit/6b396edacd0987525e9321cdcafc0b1777d2ffa1))
+* read infinite bounds back in fromJSON, and correct the hash docs ([#24](https://github.com/hexsprite/intervaltree/issues/24)) ([016d5ca](https://github.com/hexsprite/intervaltree/commit/016d5cadcc78df161d69d3a73bfb4276e091c6be))
+* reject inverted and NaN windows in searchEnveloped and removeEnveloped ([#20](https://github.com/hexsprite/intervaltree/issues/20)) ([d704dee](https://github.com/hexsprite/intervaltree/commit/d704deedbda10ab02fe5a029acdf7db821652ab5))
+* resolve pending intervaltree work and guard releases ([#13](https://github.com/hexsprite/intervaltree/issues/13)) ([8caad30](https://github.com/hexsprite/intervaltree/commit/8caad309ed9667dedb6ca50a36db5ef3b646d02c))
+
 ## [2.1.0](https://github.com/hexsprite/intervaltree/compare/v2.0.0...v2.1.0) (2026-10-04)
 
 
