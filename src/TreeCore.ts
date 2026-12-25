@@ -584,16 +584,20 @@ class Node<T = unknown> {
    * @returns the number of intervals in the subtree.
    */
   public verify(): number {
-    return this.verifySubtree(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY).count
+    return this.verifySubtree(null, Number.POSITIVE_INFINITY).count
   }
 
-  /** Verifies the subtree, whose starts must lie strictly between `lo` and `hi`. */
-  private verifySubtree(lo: number, hi: number): Aggregates {
+  /**
+   * Verifies the subtree, whose starts must lie strictly between `lo` and `hi`.
+   * A null `lo` means no lower limit. -Infinity cannot say that, because it is a
+   * legal start. Infinity can stand for no upper limit: a start is always below it.
+   */
+  private verifySubtree(lo: number | null, hi: number): Aggregates {
     const where = `(start=${this.start})`
     assert(this.values.length > 0, `${where} node holds no intervals`)
     assert(
-      this.start > lo && this.start < hi,
-      `${where} out of order: start must lie in (${lo}, ${hi})`,
+      (lo === null || this.start > lo) && this.start < hi,
+      `${where} out of order: start must lie in (${lo ?? 'no limit'}, ${hi})`,
     )
 
     // Every value shares the node's start and the values sort by end.
