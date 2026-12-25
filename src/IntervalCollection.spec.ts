@@ -240,6 +240,53 @@ describe('intervalTree.hash stability', () => {
   })
 })
 
+// README and the hash() JSDoc document these cases. hash() digests JSON text, and equals()
+// compares data with ===. Each hash literal is `printf '<json>' | shasum -a 256`.
+describe.each([
+  ['IntervalTree', IntervalTree],
+  ['ArrayIntervalCollection', ArrayIntervalCollection],
+] as const)('where hash and equals differ: %s', (_name, Collection) => {
+  it('object data with the same content gives the same hash, but is not equal', () => {
+    const shared = { x: 1 }
+    const a = new Collection<object>([new Interval(0, 1, shared)])
+    const b = new Collection<object>([new Interval(0, 1, { x: 1 })])
+    expect(a.hash()).toBe('dbe4e998aec891b30d69c2c123259c16c80aceadb994d92cbd47ae71fd4da6d4')
+    expect(b.hash()).toBe('dbe4e998aec891b30d69c2c123259c16c80aceadb994d92cbd47ae71fd4da6d4')
+    expect(a.equals(b)).toBe(false)
+    expect(a.equals(new Collection<object>([new Interval(0, 1, shared)]))).toBe(true)
+  })
+
+  it('null data and absent data give the same hash, but are not equal', () => {
+    const a = new Collection<null>([new Interval(0, 1, null)])
+    const b = new Collection<null>([new Interval<null>(0, 1)])
+    expect(a.hash()).toBe('1edf1860a7269dd3ba79b062088d1837b6541c07b3c0a2336105b98edf5cc579')
+    expect(b.hash()).toBe('1edf1860a7269dd3ba79b062088d1837b6541c07b3c0a2336105b98edf5cc579')
+    expect(a.equals(b)).toBe(false)
+  })
+
+  it('insertion order shows in both when identical bounds carry different data', () => {
+    const a = new Collection<string>([new Interval(0, 10, 'a'), new Interval(0, 10, 'b')])
+    const b = new Collection<string>([new Interval(0, 10, 'b'), new Interval(0, 10, 'a')])
+    expect(a.hash()).toBe('54f66e227847a380ec210ac5ece451f87d5dc33623fa97533bbf04733708dba4')
+    expect(b.hash()).toBe('61e258679afe8b1a839d73d6657f62c0fe2fd231bcdc5c2b760c30e2f86f392c')
+    expect(a.equals(b)).toBe(false)
+  })
+
+  it('a JSON round trip keeps the hash of object data, but not equality', () => {
+    const a = new Collection<object>([new Interval(0, 1, { x: 1 })])
+    const b = IntervalTree.fromJSON<object>(JSON.stringify(a))
+    expect(b.toTuples()).toEqual([[0, 1, { x: 1 }]])
+    expect(b.hash()).toBe('dbe4e998aec891b30d69c2c123259c16c80aceadb994d92cbd47ae71fd4da6d4')
+    expect(b.equals(a)).toBe(false)
+  })
+
+  it('a JSON round trip joins intervals that differ only in null and absent data', () => {
+    const a = new Collection<null>([new Interval(0, 1, null), new Interval<null>(0, 1)])
+    expect(a.size).toBe(2)
+    expect(IntervalTree.fromJSON(JSON.stringify(a)).toTuples()).toEqual([[0, 1]])
+  })
+})
+
 describe('arrayIntervalCollection matches IntervalTree', () => {
   // Symptom: equals() was true but hash() differed, because the oracle hashed
   // [s, e] tuples while the tree hashes [s, e, null].

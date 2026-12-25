@@ -1756,6 +1756,40 @@ describe('fromJSON', () => {
   it('rejects malformed input with a clear message', () => {
     expect(() => IntervalTree.fromJSON('{"nope":1}')).toThrow('fromJSON expects an array of [start, end, data?] tuples')
   })
+
+  // Symptom: JSON has no infinity, so JSON.stringify wrote null for the bound, and fromJSON threw "start not number: null".
+  it('restores infinite bounds from the null that JSON.stringify writes', () => {
+    const a = IntervalTree.fromTuples([[Number.NEGATIVE_INFINITY, 5], [7, Number.POSITIVE_INFINITY]])
+    expect(JSON.stringify(a)).toBe('[[null,5,null],[7,null,null]]')
+    const b = IntervalTree.fromJSON(JSON.stringify(a))
+    expect(b.toTuples()).toEqual([[Number.NEGATIVE_INFINITY, 5], [7, Number.POSITIVE_INFINITY]])
+    expect(b.equals(a)).toBe(true)
+    // printf '[[null,5,null],[7,null,null]]' | shasum -a 256
+    expect(a.hash()).toBe('109881b8b19cbae073971fe662b1e4782e5f18032208b6c5ac1a0828ff9899d3')
+    expect(b.hash()).toBe('109881b8b19cbae073971fe662b1e4782e5f18032208b6c5ac1a0828ff9899d3')
+  })
+
+  it('restores an interval that is infinite on both sides, with its data', () => {
+    const b = IntervalTree.fromJSON<string>('[[null,null,"always"]]')
+    expect(b.toTuples()).toEqual([[Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY, 'always']])
+  })
+
+  it.each([
+    ['a string start', '[["1",5]]', 'start not number'],
+    ['a string end', '[[1,"5"]]', 'end not number'],
+    ['a boolean bound', '[[false,5]]', 'start not number'],
+    ['one element', '[[1]]', 'fromJSON expects an array of [start, end, data?] tuples'],
+    ['an inverted range', '[[5,1]]', 'invalid null range'],
+  ])('still rejects %s', (_label, json, message) => {
+    expect(() => IntervalTree.fromJSON(json)).toThrow(message)
+  })
+
+  it.each([
+    ['start', [[undefined, 5]], 'start not number'],
+    ['end', [[1, undefined]], 'end not number'],
+  ])('still rejects an undefined %s in parsed input', (_label, parsed, message) => {
+    expect(() => IntervalTree.fromJSON(parsed as unknown as Array<[number, number]>)).toThrow(message)
+  })
 })
 
 describe('early-exit predicates', () => {

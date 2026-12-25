@@ -77,17 +77,26 @@ export class IntervalTree<T = unknown> implements IntervalCollection<T> {
 
   /**
    * Inverse of toJSON(). Accepts the JSON string or the parsed tuple array.
-   * A third element of `null` (what JSON.stringify emits for absent data)
-   * is normalized back to `undefined` so equals() holds after a round trip.
+   * JSON.stringify writes `null` for absent data and for an infinite bound, so
+   * `null` data becomes `undefined`, a `null` start becomes -Infinity, and a
+   * `null` end becomes Infinity. A start is never Infinity and an end is never
+   * -Infinity, so the sign is not in doubt.
+   *
+   * After a round trip, equals() holds when data is a string, a finite number,
+   * a boolean, or absent. See hash() for the other cases.
    */
-  static fromJSON<T = unknown>(input: string | Array<[number, number] | [number, number, T | null]>): IntervalTree<T> {
+  static fromJSON<T = unknown>(input: string | Array<[number | null, number | null] | [number | null, number | null, T | null]>): IntervalTree<T> {
     const parsed: unknown = typeof input === 'string' ? JSON.parse(input) : input
     assert(Array.isArray(parsed), 'fromJSON expects an array of [start, end, data?] tuples')
     return new IntervalTree<T>(
       parsed.map((t) => {
         assert(Array.isArray(t) && t.length >= 2, 'fromJSON expects an array of [start, end, data?] tuples')
-        const [start, end, data] = t as [number, number, T | null | undefined]
-        return new Interval<T>(start, end, data === null ? undefined : data)
+        const [start, end, data] = t as [number | null, number | null, T | null | undefined]
+        return new Interval<T>(
+          start === null ? Number.NEGATIVE_INFINITY : start,
+          end === null ? Number.POSITIVE_INFINITY : end,
+          data === null ? undefined : data,
+        )
       }),
     )
   }
@@ -133,10 +142,16 @@ export class IntervalTree<T = unknown> implements IntervalCollection<T> {
   }
 
   /**
-   * SHA-256 hash of the canonical interval list. Same hash ⇔ same sorted
-   * intervals (insensitive to internal tree topology because it's computed
-   * over `toJSON()`, not the raw object graph). Suitable for both
-   * single-tree change detection and cross-tree equality.
+   * SHA-256 hash of the canonical interval list, computed over the text of
+   * `JSON.stringify(this)`, so internal tree topology does not affect it.
+   *
+   * Trees that are equal have the same hash. The reverse can fail, because
+   * equals() compares data with `===` and JSON text says less than that: two
+   * objects with the same content, or `null` and absent data, give the same
+   * hash but are not equal. Data must serialize to JSON.
+   *
+   * Intervals with identical bounds and different `data` have no specified order,
+   * so two trees that hold the same ones can have different hashes.
    */
   public hash(): string {
     return sha256(JSON.stringify(this))
