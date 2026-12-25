@@ -18,8 +18,13 @@ bd sync               # Sync with git
 npm test             # Run tests once using Vitest (with --globals --no-watch)
 npm run test:watch   # Run tests in watch mode
 npm run model-check  # Property-based model check against the array oracle, ~1-3 min
-npm run test:all     # npm test, then npm run model-check
+npm run oracle-check # Oracle law tests, ~1 s
+npm run test:all     # npm test, then npm run oracle-check, then npm run model-check
 ```
+
+CI runs `pnpm oracle-check` on every PR to master, and it fails when a law
+fails. Do not use `pnpm test:oracles` as that check: it exits 0 when the gap
+check completes, so read its report instead.
 
 <!-- BEGIN @tanstack/oracles (template 4) -->
 

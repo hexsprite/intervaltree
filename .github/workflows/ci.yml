@@ -26,6 +26,8 @@ jobs:
       - run: pnpm build
       - run: pnpm test:automation
       - run: pnpm test
+      # Not test:oracles, which exits 0 when the gap check completes.
+      - run: pnpm oracle-check
       - run: pnpm lint
       - run: pnpm typecheck
 
