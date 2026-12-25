@@ -31,6 +31,10 @@ export interface IntervalCollection<T = unknown> {
   add: (interval: Interval<T>) => void
   addAll: (intervals: Interval<T>[]) => void
   addInterval: (start: number, end: number, data?: T) => void
+  /**
+   * Removes at most one stored entry: the given instance, or one with the same
+   * start, end, and data (compared with ===).
+   */
   remove: (interval: Interval<T>) => void
   removeAll: (intervals: Interval<T>[]) => void
   /** Removes every interval that searchEnveloped(start, end) returns. Same window rule. */
@@ -42,8 +46,8 @@ export interface IntervalCollection<T = unknown> {
   chop: (start: number, end: number) => void
   /**
    * Chops every range. An empty range is a no-op. Throws if any range has
-   * `start > end` or a NaN bound. It checks all ranges first, so a throw leaves
-   * the collection unchanged.
+   * `start > end`, a NaN bound, or a nonnumeric bound. It checks all ranges
+   * first, so a throw leaves the collection unchanged.
    */
   chopAll: (ranges: Array<[number, number]>) => void
   mergeOverlaps: () => void
